@@ -42,8 +42,8 @@
     }
 
     .topbar {
-      max-width: 560px;
-      margin: 0 auto 16px;
+      max-width: 580px;
+      margin: 0 auto 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -52,14 +52,15 @@
 
     .topbar h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 21px;
       color: var(--highlight);
     }
 
     .topbar-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .pill {
@@ -72,7 +73,7 @@
     }
 
     .card {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto 14px;
       background: var(--card);
       padding: 18px;
@@ -117,6 +118,15 @@
       border: 1px solid var(--border);
     }
 
+    .btn-random {
+      background: #0d9488;
+      color: #fff;
+    }
+
+    .btn-random:hover {
+      background: #0f766e;
+    }
+
     .hidden { display: none; }
 
     .rooms {
@@ -124,6 +134,7 @@
       gap: 6px;
       flex-wrap: wrap;
       margin-bottom: 10px;
+      align-items: center;
     }
 
     .room-btn {
@@ -141,6 +152,24 @@
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
+    }
+
+    .stranger-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .stranger-actions {
+      display: flex;
+      gap: 6px;
     }
 
     #messages {
@@ -175,6 +204,14 @@
 
     .msg-time { color: var(--muted); font-size: 11px; }
 
+    .msg-img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      margin-top: 6px;
+      display: block;
+    }
+
     .del-btn {
       background: transparent;
       color: #ef4444;
@@ -203,6 +240,7 @@
       gap: 6px;
       flex-wrap: wrap;
       margin-top: 8px;
+      align-items: center;
     }
 
     .emoji-btn {
@@ -221,8 +259,8 @@
       margin-top: 8px;
     }
 
-    .composer input { margin-top: 0; flex: 1; }
-    .composer button { margin-top: 0; width: auto; padding: 11px 16px; }
+    .composer input[type="text"] { margin-top: 0; flex: 1; }
+    .composer button { margin-top: 0; width: auto; padding: 11px 15px; }
 
     .footer-actions {
       display: flex;
@@ -264,6 +302,15 @@
       <button type="button" class="room-btn" data-room="chat">🤝 تعارف</button>
       <button type="button" class="room-btn" data-room="art">🎨 رسم وفن</button>
       <button type="button" class="room-btn" data-room="games">🎮 ألعاب</button>
+      <button type="button" class="room-btn" data-room="stranger">🎲 غريب لغريب</button>
+    </div>
+
+    <div id="strangerBar" class="stranger-bar hidden">
+      <span id="strangerStatus">وضع الغريب: جاهز للبحث</span>
+      <div class="stranger-actions">
+        <button id="findStrangerBtn" type="button" class="btn-sm btn-random">ابحث عن غريب</button>
+        <button id="nextStrangerBtn" type="button" class="btn-sm btn-secondary">التالي</button>
+      </div>
     </div>
 
     <div id="messages"></div>
@@ -276,6 +323,8 @@
       <button type="button" class="emoji-btn">👍</button>
       <button type="button" class="emoji-btn">🎨</button>
       <button type="button" class="emoji-btn">✨</button>
+      <button id="imgBtn" type="button" class="emoji-btn" title="إرسال صورة">📷 صورة</button>
+      <input id="imgInput" type="file" accept="image/*" class="hidden" />
     </div>
 
     <div class="composer">
@@ -290,7 +339,7 @@
   </div>
 
   <script type="module">
-    // ضع بيانات مشروعك من Firebase هنا لتفعيل المراسلة بين الأجهزة المختلفة
+    // ضع بيانات مشروعك من Firebase هنا لتفعيل المراسلة والغريب العشوائي بين الأجهزة المختلفة
     const firebaseConfig = {
       apiKey: "",
       authDomain: "",
@@ -333,13 +382,28 @@
     const onlineBadge = document.getElementById("onlineBadge");
     const roomsBar = document.getElementById("roomsBar");
     const emojiBar = document.getElementById("emojiBar");
+    const imgBtn = document.getElementById("imgBtn");
+    const imgInput = document.getElementById("imgInput");
+    const strangerBar = document.getElementById("strangerBar");
+    const strangerStatus = document.getElementById("strangerStatus");
+    const findStrangerBtn = document.getElementById("findStrangerBtn");
+    const nextStrangerBtn = document.getElementById("nextStrangerBtn");
 
     let user = { name: "", color: "#38bdf8", id: "u_" + Math.random().toString(36).slice(2, 8) };
     let currentRoom = "general";
+    let activeStrangerRoomId = null;
     let unsubscribeMessages = null;
     let unsubscribeTyping = null;
+    let unsubscribeMatch = null;
     let typingTimeout = null;
     let isFirstLoad = true;
+
+    function getActiveStoragePath() {
+      if (currentRoom === "stranger") {
+        return activeStrangerRoomId ? `stranger_rooms/${activeStrangerRoomId}/messages` : null;
+      }
+      return `rooms/${currentRoom}/messages`;
+    }
 
     function playBeep() {
       try {
@@ -361,26 +425,26 @@
       return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
 
-    function localKey(room) {
-      return `ghareeb_chat_room_${room}`;
+    function localKey(key) {
+      return `ghareeb_chat_${key}`;
     }
 
-    function getLocalMessages(room) {
+    function getLocalMessages(key) {
       try {
-        return JSON.parse(localStorage.getItem(localKey(room)) || "[]");
+        return JSON.parse(localStorage.getItem(localKey(key)) || "[]");
       } catch {
         return [];
       }
     }
 
-    function saveLocalMessages(room, list) {
-      localStorage.setItem(localKey(room), JSON.stringify(list));
+    function saveLocalMessages(key, list) {
+      localStorage.setItem(localKey(key), JSON.stringify(list));
     }
 
     function renderMessages(items) {
       messagesEl.innerHTML = "";
       if (!items || items.length === 0) {
-        messagesEl.innerHTML = `<div class="sys-msg">لا توجد رسائل في هذه الغرفة بعد.</div>`;
+        messagesEl.innerHTML = `<div class="sys-msg">لا توجد رسائل هنا بعد.</div>`;
         return;
       }
 
@@ -425,25 +489,41 @@
 
         head.appendChild(sender);
         head.appendChild(right);
-
-        const body = document.createElement("div");
-        body.textContent = m.text;
-
         box.appendChild(head);
-        box.appendChild(body);
+
+        if (m.text) {
+          const body = document.createElement("div");
+          body.textContent = m.text;
+          box.appendChild(body);
+        }
+
+        if (m.imageData) {
+          const img = document.createElement("img");
+          img.className = "msg-img";
+          img.src = m.imageData;
+          img.alt = "صورة مرسلة";
+          box.appendChild(img);
+        }
+
         messagesEl.appendChild(box);
       });
 
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    function subscribeRoom(room) {
+    function subscribePath(path, typingPath) {
       isFirstLoad = true;
       if (unsubscribeMessages) { unsubscribeMessages(); unsubscribeMessages = null; }
       if (unsubscribeTyping) { unsubscribeTyping(); unsubscribeTyping = null; }
+      typingEl.textContent = "";
+
+      if (!path) {
+        renderMessages([]);
+        return;
+      }
 
       if (db && firebaseMod) {
-        const msgsRef = firebaseMod.ref(db, `rooms/${room}/messages`);
+        const msgsRef = firebaseMod.ref(db, path);
         const unsub1 = firebaseMod.onValue(msgsRef, (snap) => {
           const val = snap.val() || {};
           const list = Object.entries(val).map(([id, data]) => ({ id, ...data }));
@@ -457,55 +537,167 @@
         });
         unsubscribeMessages = () => unsub1();
 
-        const typingRef = firebaseMod.ref(db, `rooms/${room}/typing`);
-        const unsub2 = firebaseMod.onValue(typingRef, (snap) => {
-          const val = snap.val() || {};
-          const typers = Object.entries(val)
-            .filter(([id, name]) => id !== user.id && Boolean(name))
-            .map(([, name]) => name);
-          typingEl.textContent = typers.length ? `${typers.join("، ")} يكتب الآن...` : "";
-        });
-        unsubscribeTyping = () => unsub2();
-
-        const presenceRef = firebaseMod.ref(db, `presence/${user.id}`);
-        firebaseMod.set(presenceRef, { name: user.name, room });
-        firebaseMod.onDisconnect(presenceRef).remove();
-
-        firebaseMod.onValue(firebaseMod.ref(db, "presence"), (snap) => {
-          const count = Object.keys(snap.val() || {}).length || 1;
-          onlineBadge.textContent = `متصل: ${count}`;
-        });
+        if (typingPath) {
+          const typingRef = firebaseMod.ref(db, typingPath);
+          const unsub2 = firebaseMod.onValue(typingRef, (snap) => {
+            const val = snap.val() || {};
+            const typers = Object.entries(val)
+              .filter(([id, name]) => id !== user.id && Boolean(name))
+              .map(([, name]) => name);
+            typingEl.textContent = typers.length ? `${typers.join("، ")} يكتب الآن...` : "";
+          });
+          unsubscribeTyping = () => unsub2();
+        }
       } else {
-        renderMessages(getLocalMessages(room));
+        renderMessages(getLocalMessages(path));
+      }
+    }
+
+    async function leaveStrangerQueueAndRoom() {
+      if (unsubscribeMatch) { unsubscribeMatch(); unsubscribeMatch = null; }
+      if (db && firebaseMod) {
+        await firebaseMod.remove(firebaseMod.ref(db, `stranger_queue/${user.id}`));
+        if (activeStrangerRoomId) {
+          const mRef = firebaseMod.push(firebaseMod.ref(db, `stranger_rooms/${activeStrangerRoomId}/messages`));
+          await firebaseMod.set(mRef, { type: "system", text: `غادر ${user.name} المحادثة`, time: Date.now() });
+        }
+      }
+      activeStrangerRoomId = null;
+    }
+
+    async function findStranger() {
+      await leaveStrangerQueueAndRoom();
+      strangerStatus.textContent = "جاري البحث عن غريب...";
+
+      if (!db || !firebaseMod) {
+        activeStrangerRoomId = "demo_stranger_room";
+        strangerStatus.textContent = "وضع تجريبي محلي (أضف Firebase للربط الحقيقي)";
+        subscribePath(`stranger_rooms/${activeStrangerRoomId}/messages`, null);
+        await pushMessage({ type: "system", text: "تم فتح غرفة غريب تجريبية", time: Date.now() });
+        return;
+      }
+
+      const queueRef = firebaseMod.ref(db, "stranger_queue");
+      const snap = await firebaseMod.get(queueRef);
+      const waiting = snap.val() || {};
+      const otherEntry = Object.entries(waiting).find(([uid]) => uid !== user.id);
+
+      if (otherEntry) {
+        const [otherId, otherData] = otherEntry;
+        const roomId = "pair_" + [user.id, otherId].sort().join("_");
+        await firebaseMod.remove(firebaseMod.ref(db, `stranger_queue/${otherId}`));
+        await firebaseMod.set(firebaseMod.ref(db, `stranger_matches/${otherId}`), { roomId, partnerName: user.name });
+        activeStrangerRoomId = roomId;
+        strangerStatus.textContent = `متصل مع: ${otherData.name || "غريب"}`;
+        subscribePath(`stranger_rooms/${roomId}/messages`, `stranger_rooms/${roomId}/typing`);
+        await pushMessage({ type: "system", text: `تم الربط بين ${user.name} و ${otherData.name || "غريب"}`, time: Date.now() });
+      } else {
+        await firebaseMod.set(firebaseMod.ref(db, `stranger_queue/${user.id}`), { name: user.name, time: Date.now() });
+        firebaseMod.onDisconnect(firebaseMod.ref(db, `stranger_queue/${user.id}`)).remove();
+
+        const matchRef = firebaseMod.ref(db, `stranger_matches/${user.id}`);
+        const unsub = firebaseMod.onValue(matchRef, async (mSnap) => {
+          const match = mSnap.val();
+          if (match && match.roomId) {
+            activeStrangerRoomId = match.roomId;
+            strangerStatus.textContent = `متصل مع: ${match.partnerName || "غريب"}`;
+            await firebaseMod.remove(matchRef);
+            subscribePath(`stranger_rooms/${activeStrangerRoomId}/messages`, `stranger_rooms/${activeStrangerRoomId}/typing`);
+          }
+        });
+        unsubscribeMatch = () => unsub();
+      }
+    }
+
+    async function selectRoom(room) {
+      await leaveStrangerQueueAndRoom();
+      currentRoom = room;
+      roomsBar.querySelectorAll(".room-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.room === room);
+      });
+
+      if (room === "stranger") {
+        strangerBar.classList.remove("hidden");
+        strangerStatus.textContent = "اضغط ابحث عن غريب لبدء محادثة ثنائية";
+        subscribePath(null, null);
+      } else {
+        strangerBar.classList.add("hidden");
+        subscribePath(`rooms/${room}/messages`, `rooms/${room}/typing`);
       }
     }
 
     async function pushMessage(payload) {
+      const path = getActiveStoragePath();
+      if (!path) {
+        alert("اضغط على (ابحث عن غريب) أولاً لفتح غرفة الدردشة الثنائية.");
+        return;
+      }
+
       if (db && firebaseMod) {
-        const newRef = firebaseMod.push(firebaseMod.ref(db, `rooms/${currentRoom}/messages`));
+        const newRef = firebaseMod.push(firebaseMod.ref(db, path));
         await firebaseMod.set(newRef, payload);
       } else {
-        const list = getLocalMessages(currentRoom);
+        const list = getLocalMessages(path);
         list.push({ id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...payload });
-        saveLocalMessages(currentRoom, list);
+        saveLocalMessages(path, list);
         renderMessages(list);
       }
     }
 
     async function deleteMessage(msgId) {
+      const path = getActiveStoragePath();
+      if (!path) return;
+
       if (db && firebaseMod) {
-        await firebaseMod.remove(firebaseMod.ref(db, `rooms/${currentRoom}/messages/${msgId}`));
+        await firebaseMod.remove(firebaseMod.ref(db, `${path}/${msgId}`));
       } else {
-        const list = getLocalMessages(currentRoom).filter((m) => m.id !== msgId);
-        saveLocalMessages(currentRoom, list);
+        const list = getLocalMessages(path).filter((m) => m.id !== msgId);
+        saveLocalMessages(path, list);
         renderMessages(list);
       }
     }
 
     function setTypingState(isTyping) {
       if (!db || !firebaseMod || !user.name) return;
-      const tRef = firebaseMod.ref(db, `rooms/${currentRoom}/typing/${user.id}`);
-      firebaseMod.set(tRef, isTyping ? user.name : null);
+      const typingPath = currentRoom === "stranger" && activeStrangerRoomId
+        ? `stranger_rooms/${activeStrangerRoomId}/typing/${user.id}`
+        : currentRoom !== "stranger"
+          ? `rooms/${currentRoom}/typing/${user.id}`
+          : null;
+      if (!typingPath) return;
+      firebaseMod.set(firebaseMod.ref(db, typingPath), isTyping ? user.name : null);
+    }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 640;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.7));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     startBtn.addEventListener("click", async () => {
@@ -513,7 +705,18 @@
       user.color = colorSelect.value;
       loginScreen.classList.add("hidden");
       chatScreen.classList.remove("hidden");
-      subscribeRoom(currentRoom);
+
+      if (db && firebaseMod) {
+        const presenceRef = firebaseMod.ref(db, `presence/${user.id}`);
+        firebaseMod.set(presenceRef, { name: user.name, room: currentRoom });
+        firebaseMod.onDisconnect(presenceRef).remove();
+        firebaseMod.onValue(firebaseMod.ref(db, "presence"), (snap) => {
+          const count = Object.keys(snap.val() || {}).length || 1;
+          onlineBadge.textContent = `متصل: ${count}`;
+        });
+      }
+
+      await selectRoom("general");
       await pushMessage({ type: "system", text: `انضم ${user.name} إلى الغرفة`, time: Date.now() });
       msgInput.focus();
     });
@@ -533,6 +736,29 @@
       });
     });
 
+    imgBtn.addEventListener("click", () => imgInput.click());
+
+    imgInput.addEventListener("change", async () => {
+      const file = imgInput.files && imgInput.files[0];
+      if (!file) return;
+      try {
+        const imageData = await compressImageToDataUrl(file);
+        await pushMessage({
+          type: "chat",
+          sender: user.name,
+          senderId: user.id,
+          color: user.color,
+          text: "",
+          imageData,
+          time: Date.now()
+        });
+      } catch {
+        alert("تعذر تجهيز الصورة، جرّب صورة أخرى.");
+      } finally {
+        imgInput.value = "";
+      }
+    });
+
     msgInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         sendBtn.click();
@@ -543,11 +769,48 @@
       }
     });
 
-    roomsBar.addEventListener("click", (e) => {
+    roomsBar.addEventListener("click", async (e) => {
       const btn = e.target.closest(".room-btn");
       if (!btn) return;
-      roomsBar.querySelectorAll(".room-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
       setTypingState(false);
-      currentRoom = btn.dataset.room;
-      subscribeRoom(currentRoom
+      await selectRoom(btn.dataset.room);
+    });
+
+    findStrangerBtn.addEventListener("click", findStranger);
+    nextStrangerBtn.addEventListener("click", findStranger);
+
+    emojiBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".emoji-btn");
+      if (!btn || btn.id === "imgBtn") return;
+      msgInput.value += btn.textContent;
+      msgInput.focus();
+    });
+
+    clearBtn.addEventListener("click", async () => {
+      const path = getActiveStoragePath();
+      if (!path) return;
+      if (db && firebaseMod) {
+        await firebaseMod.remove(firebaseMod.ref(db, path));
+      } else {
+        saveLocalMessages(path, []);
+        renderMessages([]);
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      setTypingState(false);
+      if (currentRoom !== "stranger") {
+        await pushMessage({ type: "system", text: `غادر ${user.name} الغرفة`, time: Date.now() });
+      }
+      await leaveStrangerQueueAndRoom();
+      chatScreen.classList.add("hidden");
+      loginScreen.classList.remove("hidden");
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    });
+  </script>
+</body>
+</html>
