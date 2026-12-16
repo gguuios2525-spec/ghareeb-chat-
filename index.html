@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ghareeb Chat - دردشة غريبة</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10151f;
+  color: white;
+  text-align: center;
+}
+header {
+  padding: 25px;
+  background: #192536;
+}
+h1 {
+  color: #64c8ff;
+  font-size: 30px;
+}
+.container {
+  padding: 25px;
+  max-width: 500px;
+  margin: auto;
+}
+.card {
+  background: #202c3d;
+  padding: 25px;
+  border-radius: 18px;
+  margin-top: 25px;
+}
+input, button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 15px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+input {
+  background: #10151f;
+  color: white;
+  border: 1px solid #52647a;
+}
+button {
+  background: #168bd2;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:disabled {
+  background: #596574;
+}
+.notice {
+  color: #b9c5d3;
+  line-height: 1.8;
+  font-size: 14px;
+}
+#status {
+  margin-top: 20px;
+  color: #71dca5;
+}
+footer {
+  padding: 30px;
+  color: #8998aa;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🌍 Ghareeb Chat</h1>
+  <p>دردشة غريبة - تعارف وحوارات آمنة</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>مرحباً بك 👋</h2>
+    <p>اكتشف أشخاصاً ومواضيع جديدة في بيئة آمنة.</p>
+
+    <input
+      type="text"
+      id="nickname"
+      placeholder="اكتب اسماً مستعاراً"
+      maxlength="20"
+    >
+
+    <button onclick="startChat()">
+      ابدأ التجربة
+    </button>
+
+    <p id="status"></p>
+  </div>
+
+  <div class="card">
+    <h3>🛡️ الأمان والخصوصية</h3>
+    <p class="notice">
+      لا تشارك اسمك الحقيقي أو عنوانك أو رقم هاتفك.
+      لا ترسل صوراً شخصية.
+      يمكنك الإبلاغ عن أي سلوك غير مناسب.
+    </p>
+  </div>
+
+  <div class="card">
+    <h3>💬 المحادثات</h3>
+    <p class="notice">
+      هذه نسخة تجريبية لواجهة الموقع فقط.
+      المحادثات الحقيقية ستُضاف بعد تجهيز نظام
+      المستخدمين والمطابقة والإشراف.
+    </p>
+  </div>
+
+</div>
+
+<footer>
+  Ghareeb Chat © 2026
+</footer>
+
+<script>
+function startChat() {
+  const name = document.getElementById("nickname").value.trim();
+  const status = document.getElementById("status");
+
+  if (!name) {
+    status.textContent = "اكتب اسماً مستعاراً أولاً.";
+    return;
+  }
+
+  status.textContent =
+    "مرحباً " + name + "! واجهة الموقع تعمل بنجاح.";
+}
+</script>
+
+</body>
+</html>
