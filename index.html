@@ -1,243 +1,553 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ghareeb Chat - دردشة غريبة</title>
   <style>
+    :root {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --highlight: #38bdf8;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --highlight: #0284c7;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0b1120;
-      color: #f8fafc;
+      background: var(--bg);
+      color: var(--text);
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       min-height: 100vh;
+      transition: background 0.2s, color 0.2s;
     }
-    .header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-    .header h1 {
-      margin: 0 0 6px;
-      font-size: 28px;
-      color: #38bdf8;
-    }
-    .header p {
-      margin: 0;
-      color: #94a3b8;
-      font-size: 14px;
-    }
-    .card {
-      max-width: 480px;
-      margin: 0 auto 20px;
-      background: #1e293b;
-      padding: 22px;
-      border-radius: 14px;
-      border: 1px solid #334155;
-    }
-    .card h2, .card h3 {
-      margin-top: 0;
-    }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      margin-top: 10px;
-      border-radius: 10px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
-      font-size: 15px;
-    }
-    input:focus {
-      outline: 2px solid #2563eb;
-      border-color: transparent;
-    }
-    button {
-      width: 100%;
-      padding: 12px;
-      margin-top: 12px;
-      border-radius: 10px;
-      border: none;
-      background: #2563eb;
-      color: #fff;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #1d4ed8;
-    }
-    .btn-secondary {
-      background: #334155;
-      margin-top: 8px;
-    }
-    .btn-secondary:hover {
-      background: #475569;
-    }
-    .hidden {
-      display: none;
-    }
-    .chat-top {
+
+    .topbar {
+      max-width: 560px;
+      margin: 0 auto 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 22px;
+      color: var(--highlight);
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .card {
+      max-width: 560px;
+      margin: 0 auto 14px;
+      background: var(--card);
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    input, select { margin-top: 8px; }
+
+    button {
+      margin-top: 10px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-hover); }
+
+    .btn-sm {
+      width: auto;
+      margin-top: 0;
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .hidden { display: none; }
+
+    .rooms {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
-    .badge {
-      background: #0f172a;
+
+    .room-btn {
+      width: auto;
+      margin-top: 0;
       padding: 6px 12px;
+      font-size: 12px;
       border-radius: 999px;
-      font-size: 13px;
-      color: #7dd3fc;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
+
+    .room-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
     #messages {
-      height: 260px;
-      background: #0f172a;
+      height: 290px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
+
     .msg {
-      background: #1e293b;
-      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 3px solid var(--highlight);
       border-radius: 10px;
-      border-right: 3px solid #38bdf8;
+      padding: 9px 12px;
       font-size: 14px;
-      line-height: 1.5;
-      word-break: break-word;
     }
-    .msg-sender {
-      font-weight: bold;
-      color: #38bdf8;
-      display: block;
-      margin-bottom: 2px;
-      font-size: 13px;
+
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+      gap: 8px;
     }
-    .empty-msg {
-      color: #64748b;
+
+    .msg-time { color: var(--muted); font-size: 11px; }
+
+    .del-btn {
+      background: transparent;
+      color: #ef4444;
+      padding: 0 4px;
+      margin: 0;
+      width: auto;
+      font-size: 12px;
+    }
+
+    .sys-msg {
       text-align: center;
-      margin: auto;
-      font-size: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 4px 0;
     }
-    .info-box {
-      max-width: 480px;
-      margin: 0 auto;
-      background: #1e293b;
-      padding: 16px 20px;
-      border-radius: 14px;
-      border: 1px solid #334155;
-      color: #cbd5e1;
-      font-size: 14px;
-      line-height: 1.6;
+
+    .typing {
+      min-height: 18px;
+      font-size: 12px;
+      color: var(--highlight);
+      margin-top: 6px;
+    }
+
+    .emoji-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .emoji-btn {
+      width: auto;
+      margin-top: 0;
+      padding: 5px 9px;
+      font-size: 15px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .composer {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .composer input { margin-top: 0; flex: 1; }
+    .composer button { margin-top: 0; width: auto; padding: 11px 16px; }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
     }
   </style>
 </head>
 <body>
-  <div class="header">
+  <div class="topbar">
     <h1>Ghareeb Chat 🌍</h1>
-    <p>دردشة غريبة - تعارف وحوارات آمنة</p>
+    <div class="topbar-actions">
+      <span id="modeBadge" class="pill">وضع محلي</span>
+      <span id="onlineBadge" class="pill">متصل: 1</span>
+      <button id="themeBtn" type="button" class="btn-sm btn-secondary">☀️/🌙</button>
+    </div>
   </div>
 
-  <!-- شاشة البداية -->
+  <!-- شاشة الدخول -->
   <div id="loginScreen" class="card">
-    <h2>مرحباً بك 👋</h2>
-    <p style="color:#94a3b8; margin:0 0 8px;">اكتب اسماً مستعاراً ثم اضغط على ابدأ التجربة للانتقال إلى صفحة الرسائل.</p>
+    <h2 style="margin-top:0;">مرحباً بك 👋</h2>
+    <p style="color:var(--muted); font-size:13px; margin:0 0 8px;">اختر اسماً مستعاراً ولوناً لاسمك ثم ابدأ الدردشة.</p>
     <input id="nicknameInput" type="text" placeholder="اكتب اسماً مستعاراً" maxlength="25" />
+    <label style="display:block; margin-top:10px; font-size:13px; color:var(--muted);">لون الاسم:</label>
+    <select id="colorSelect">
+      <option value="#38bdf8">أزرق سماوي</option>
+      <option value="#4ade80">أخضر</option>
+      <option value="#f472b6">وردي</option>
+      <option value="#facc15">أصفر</option>
+      <option value="#c084fc">بنفسجي</option>
+    </select>
     <button id="startBtn" type="button">ابدأ التجربة</button>
   </div>
 
-  <!-- صفحة الرسائل -->
+  <!-- شاشة الدردشة -->
   <div id="chatScreen" class="card hidden">
-    <div class="chat-top">
-      <h3 style="margin:0;">صفحة الرسائل 💬</h3>
-      <span class="badge">الاسم: <strong id="currentUser"></strong></span>
+    <div class="rooms" id="roomsBar">
+      <button type="button" class="room-btn active" data-room="general">💬 عام</button>
+      <button type="button" class="room-btn" data-room="chat">🤝 تعارف</button>
+      <button type="button" class="room-btn" data-room="art">🎨 رسم وفن</button>
+      <button type="button" class="room-btn" data-room="games">🎮 ألعاب</button>
     </div>
 
-    <div id="messages">
-      <div id="emptyState" class="empty-msg">لا توجد رسائل بعد. ابدأ بكتابة أول رسالة!</div>
+    <div id="messages"></div>
+    <div id="typingIndicator" class="typing"></div>
+
+    <div class="emoji-bar" id="emojiBar">
+      <button type="button" class="emoji-btn">😂</button>
+      <button type="button" class="emoji-btn">❤️</button>
+      <button type="button" class="emoji-btn">🔥</button>
+      <button type="button" class="emoji-btn">👍</button>
+      <button type="button" class="emoji-btn">🎨</button>
+      <button type="button" class="emoji-btn">✨</button>
     </div>
 
-    <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." />
-    <button id="sendBtn" type="button">إرسال الرسالة</button>
-    <button id="backBtn" type="button" class="btn-secondary">تغيير الاسم المستعار</button>
+    <div class="composer">
+      <input id="msgInput" type="text" placeholder="اكتب رسالتك..." />
+      <button id="sendBtn" type="button">إرسال</button>
+    </div>
+
+    <div class="footer-actions">
+      <button id="clearBtn" type="button" class="btn-secondary">مسح الغرفة</button>
+      <button id="logoutBtn" type="button" class="btn-secondary">تغيير الاسم</button>
+    </div>
   </div>
 
-  <div class="info-box">
-    <strong>🛡️ الأمان والخصوصية:</strong> هذه نسخة تجريبية تعمل مباشرة في متصفحك. إذا أردت أن يرى أشخاص آخرون رسائلك من أجهزة مختلفة، يمكن ربطها لاحقاً بقاعدة بيانات فورية.
-  </div>
+  <script type="module">
+    // ضع بيانات مشروعك من Firebase هنا لتفعيل المراسلة بين الأجهزة المختلفة
+    const firebaseConfig = {
+      apiKey: "",
+      authDomain: "",
+      databaseURL: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
 
-  <script>
+    const hasFirebaseConfig = Boolean(firebaseConfig.databaseURL && firebaseConfig.apiKey);
+
+    let db = null;
+    let firebaseMod = null;
+
+    if (hasFirebaseConfig) {
+      try {
+        const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+        firebaseMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+        const app = appMod.initializeApp(firebaseConfig);
+        db = firebaseMod.getDatabase(app);
+        document.getElementById("modeBadge").textContent = "مباشر (Firebase)";
+      } catch {
+        db = null;
+      }
+    }
+
     const loginScreen = document.getElementById("loginScreen");
     const chatScreen = document.getElementById("chatScreen");
     const nicknameInput = document.getElementById("nicknameInput");
+    const colorSelect = document.getElementById("colorSelect");
     const startBtn = document.getElementById("startBtn");
-    const currentUser = document.getElementById("currentUser");
-    const messages = document.getElementById("messages");
-    const emptyState = document.getElementById("emptyState");
+    const messagesEl = document.getElementById("messages");
+    const typingEl = document.getElementById("typingIndicator");
     const msgInput = document.getElementById("msgInput");
     const sendBtn = document.getElementById("sendBtn");
-    const backBtn = document.getElementById("backBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const themeBtn = document.getElementById("themeBtn");
+    const onlineBadge = document.getElementById("onlineBadge");
+    const roomsBar = document.getElementById("roomsBar");
+    const emojiBar = document.getElementById("emojiBar");
 
-    let activeUser = "";
+    let user = { name: "", color: "#38bdf8", id: "u_" + Math.random().toString(36).slice(2, 8) };
+    let currentRoom = "general";
+    let unsubscribeMessages = null;
+    let unsubscribeTyping = null;
+    let typingTimeout = null;
+    let isFirstLoad = true;
 
-    function enterChat() {
-      const name = nicknameInput.value.trim() || "زائر";
-      activeUser = name;
-      currentUser.textContent = activeUser;
-      loginScreen.classList.add("hidden");
-      chatScreen.classList.remove("hidden");
-      msgInput.focus();
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 660;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch {}
     }
 
-    function sendMessage() {
-      const text = msgInput.value.trim();
-      if (!text) return;
+    function formatTime(ts) {
+      const d = new Date(ts || Date.now());
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
 
-      if (emptyState) {
-        emptyState.remove();
+    function localKey(room) {
+      return `ghareeb_chat_room_${room}`;
+    }
+
+    function getLocalMessages(room) {
+      try {
+        return JSON.parse(localStorage.getItem(localKey(room)) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalMessages(room, list) {
+      localStorage.setItem(localKey(room), JSON.stringify(list));
+    }
+
+    function renderMessages(items) {
+      messagesEl.innerHTML = "";
+      if (!items || items.length === 0) {
+        messagesEl.innerHTML = `<div class="sys-msg">لا توجد رسائل في هذه الغرفة بعد.</div>`;
+        return;
       }
 
-      const msgEl = document.createElement("div");
-      msgEl.className = "msg";
+      items.forEach((m) => {
+        if (m.type === "system") {
+          const sys = document.createElement("div");
+          sys.className = "sys-msg";
+          sys.textContent = m.text;
+          messagesEl.appendChild(sys);
+          return;
+        }
 
-      const senderEl = document.createElement("span");
-      senderEl.className = "msg-sender";
-      senderEl.textContent = activeUser;
+        const box = document.createElement("div");
+        box.className = "msg";
 
-      const textEl = document.createElement("span");
-      textEl.textContent = text;
+        const head = document.createElement("div");
+        head.className = "msg-head";
 
-      msgEl.appendChild(senderEl);
-      msgEl.appendChild(textEl);
-      messages.appendChild(msgEl);
+        const sender = document.createElement("strong");
+        sender.style.color = m.color || "#38bdf8";
+        sender.textContent = m.sender;
 
-      msgInput.value = "";
-      messages.scrollTop = messages.scrollHeight;
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.alignItems = "center";
+        right.style.gap = "6px";
+
+        const time = document.createElement("span");
+        time.className = "msg-time";
+        time.textContent = formatTime(m.time);
+
+        right.appendChild(time);
+
+        if (m.senderId === user.id) {
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "del-btn";
+          del.textContent = "حذف";
+          del.addEventListener("click", () => deleteMessage(m.id));
+          right.appendChild(del);
+        }
+
+        head.appendChild(sender);
+        head.appendChild(right);
+
+        const body = document.createElement("div");
+        body.textContent = m.text;
+
+        box.appendChild(head);
+        box.appendChild(body);
+        messagesEl.appendChild(box);
+      });
+
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    startBtn.addEventListener("click", enterChat);
+    function subscribeRoom(room) {
+      isFirstLoad = true;
+      if (unsubscribeMessages) { unsubscribeMessages(); unsubscribeMessages = null; }
+      if (unsubscribeTyping) { unsubscribeTyping(); unsubscribeTyping = null; }
 
-    nicknameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") enterChat();
+      if (db && firebaseMod) {
+        const msgsRef = firebaseMod.ref(db, `rooms/${room}/messages`);
+        const unsub1 = firebaseMod.onValue(msgsRef, (snap) => {
+          const val = snap.val() || {};
+          const list = Object.entries(val).map(([id, data]) => ({ id, ...data }));
+          list.sort((a, b) => (a.time || 0) - (b.time || 0));
+          const last = list[list.length - 1];
+          if (!isFirstLoad && last && last.type !== "system" && last.senderId !== user.id) {
+            playBeep();
+          }
+          isFirstLoad = false;
+          renderMessages(list);
+        });
+        unsubscribeMessages = () => unsub1();
+
+        const typingRef = firebaseMod.ref(db, `rooms/${room}/typing`);
+        const unsub2 = firebaseMod.onValue(typingRef, (snap) => {
+          const val = snap.val() || {};
+          const typers = Object.entries(val)
+            .filter(([id, name]) => id !== user.id && Boolean(name))
+            .map(([, name]) => name);
+          typingEl.textContent = typers.length ? `${typers.join("، ")} يكتب الآن...` : "";
+        });
+        unsubscribeTyping = () => unsub2();
+
+        const presenceRef = firebaseMod.ref(db, `presence/${user.id}`);
+        firebaseMod.set(presenceRef, { name: user.name, room });
+        firebaseMod.onDisconnect(presenceRef).remove();
+
+        firebaseMod.onValue(firebaseMod.ref(db, "presence"), (snap) => {
+          const count = Object.keys(snap.val() || {}).length || 1;
+          onlineBadge.textContent = `متصل: ${count}`;
+        });
+      } else {
+        renderMessages(getLocalMessages(room));
+      }
+    }
+
+    async function pushMessage(payload) {
+      if (db && firebaseMod) {
+        const newRef = firebaseMod.push(firebaseMod.ref(db, `rooms/${currentRoom}/messages`));
+        await firebaseMod.set(newRef, payload);
+      } else {
+        const list = getLocalMessages(currentRoom);
+        list.push({ id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), ...payload });
+        saveLocalMessages(currentRoom, list);
+        renderMessages(list);
+      }
+    }
+
+    async function deleteMessage(msgId) {
+      if (db && firebaseMod) {
+        await firebaseMod.remove(firebaseMod.ref(db, `rooms/${currentRoom}/messages/${msgId}`));
+      } else {
+        const list = getLocalMessages(currentRoom).filter((m) => m.id !== msgId);
+        saveLocalMessages(currentRoom, list);
+        renderMessages(list);
+      }
+    }
+
+    function setTypingState(isTyping) {
+      if (!db || !firebaseMod || !user.name) return;
+      const tRef = firebaseMod.ref(db, `rooms/${currentRoom}/typing/${user.id}`);
+      firebaseMod.set(tRef, isTyping ? user.name : null);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      user.name = nicknameInput.value.trim() || "زائر";
+      user.color = colorSelect.value;
+      loginScreen.classList.add("hidden");
+      chatScreen.classList.remove("hidden");
+      subscribeRoom(currentRoom);
+      await pushMessage({ type: "system", text: `انضم ${user.name} إلى الغرفة`, time: Date.now() });
+      msgInput.focus();
     });
 
-    sendBtn.addEventListener("click", sendMessage);
+    sendBtn.addEventListener("click", async () => {
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = "";
+      setTypingState(false);
+      await pushMessage({
+        type: "chat",
+        sender: user.name,
+        senderId: user.id,
+        color: user.color,
+        text,
+        time: Date.now()
+      });
+    });
 
     msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendMessage();
+      if (e.key === "Enter") {
+        sendBtn.click();
+      } else {
+        setTypingState(true);
+        clearTimeout(typingTimeout);
+        typingTimeout = setTimeout(() => setTypingState(false), 1200);
+      }
     });
 
-    backBtn.addEventListener("click", () => {
-      chatScreen.classList.add("hidden");
-      loginScreen.classList.remove("hidden");
-      nicknameInput.focus();
-    });
-  </script>
-</body>
-</html>
+    roomsBar.addEventListener("click", (e) => {
+      const btn = e.target.closest(".room-btn");
+      if (!btn) return;
+      roomsBar.querySelectorAll(".room-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      setTypingState(false);
+      currentRoom = btn.dataset.room;
+      subscribeRoom(currentRoom
